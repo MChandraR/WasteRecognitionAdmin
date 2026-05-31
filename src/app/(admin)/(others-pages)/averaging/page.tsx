@@ -10,17 +10,24 @@ import UserService from "@/service/UserService";
 import { UserStatisticResponse } from "@/models/APIResponse/UserStatisticResponse";
 import NotFound from "@/app/not-found";
 import NoData from "./no-data";
+import ModelAggregationService from "@/service/ModelAggregationService";
 
 export default function AveraginPage(){
     const [trainingData, setTrainingData] = useState<TrainingModel[]>([]);
     const [userStatistic, setUserStatistic] = useState<UserStatisticResponse>();
+    const [enableAggregation, setEnableAggregation] = useState(false);
 
     useEffect(()=>{
         TrainingSessionService.getAlPendinglTrainingData().then((response)=>{
             console.log(response);
             if(response.data)setTrainingData(response.data);
+            trainingData.length!=userStatistic?.total_users 
         });
     },[]);
+
+    useEffect(()=>{
+        setEnableAggregation(trainingData.length!=userStatistic?.total_users)
+    },[trainingData, userStatistic]);
 
     useEffect(()=>{
         UserService.getUserStatistics("true", {
@@ -34,6 +41,14 @@ export default function AveraginPage(){
         })
     },[]);
 
+    function handleAveraging(){
+        ModelAggregationService.aggregateTrainingModel().then((response)=>{
+            console.log(response);
+            setEnableAggregation(false);
+            alert(response.message);
+        })      
+    }
+
     return (
         <div className="">
             <div className="w-full mt-5 flex rounded-2xl mb-1 border text-gray-800 dark:text-white/90 border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/3 md:p-6 gap-5 justify-between items-center">
@@ -41,7 +56,7 @@ export default function AveraginPage(){
                     <Title order={3} className="text-gray-800 dark:text-white/90">Current Training</Title>
                     <Text className="text-gray-800 dark:text-white/90">{trainingData.length}/{userStatistic?.total_users ?? 0} Anda sudah bisa melakukan agregasi model </Text>
                 </div>
-                <Button disabled={trainingData.length!=userStatistic?.total_users   }>Averaging</Button>
+                <Button disabled={enableAggregation} onClick={handleAveraging}>Averaging</Button>
             </div>
 
             <div className="grid grid-cols-2 gap-10">
