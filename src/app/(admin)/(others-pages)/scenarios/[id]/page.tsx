@@ -8,12 +8,16 @@ import {
   Button,
   Divider,
   Group,
+  Modal,
   Stack,
   Table,
   Text,
+  Textarea,
+  TextInput,
   Title,
   useMantineColorScheme,
 } from "@mantine/core";
+import { notifications } from "@mantine/notifications";
 import { Scenario } from "@/models/domain/Scenario";
 import { TrainingModel } from "@/models/domain/TrainingModel";
 import ModelEvaluation from "@/models/domain/ModelEvaluation";
@@ -92,6 +96,10 @@ export default function ScenarioDetailPage() {
   const [trainingSessions, setTrainingSessions] = useState<TrainingModel[]>([]);
   const [evaluations, setEvaluations] = useState<ModelEvaluation[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [renameOpen, setRenameOpen] = useState<boolean>(false);
+  const [renameName, setRenameName] = useState<string>("");
+  const [renameDescription, setRenameDescription] = useState<string>("");
+  const [renaming, setRenaming] = useState<boolean>(false);
   const { setColorScheme } = useMantineColorScheme();
 
   useEffect(() => {
@@ -146,6 +154,40 @@ export default function ScenarioDetailPage() {
     );
   }
 
+  const handleRename = async () => {
+    if (!scenario || !renameName.trim()) {
+      notifications.show({
+        title: "Nama Skenario Wajib Diisi",
+        message: "Masukkan nama skenario terlebih dahulu.",
+        color: "red",
+      });
+      return;
+    }
+
+    setRenaming(true);
+    const res = await ScenarioService.renameScenario(scenario.id, {
+      name: renameName.trim(),
+      description: renameDescription.trim(),
+    });
+    setRenaming(false);
+
+    if (res.status >= 200 && res.status < 300 && res.data) {
+      setScenario(res.data);
+      setRenameOpen(false);
+      notifications.show({
+        title: "Skenario Diperbarui",
+        message: res.message || "Nama skenario berhasil diubah.",
+        color: "green",
+      });
+    } else {
+      notifications.show({
+        title: "Gagal Mengubah Skenario",
+        message: res.message || "Terjadi kesalahan pada server.",
+        color: "red",
+      });
+    }
+  };
+
   return (
     <div className="space-y-6">
       <Group justify="space-between" align="flex-start">
@@ -175,6 +217,17 @@ export default function ScenarioDetailPage() {
             {scenario.rounds?.length ?? 0}
           </Text>
         </div>
+        <Button
+          variant="light"
+          size="sm"
+          onClick={() => {
+            setRenameName(scenario.name);
+            setRenameDescription(scenario.description || "");
+            setRenameOpen(true);
+          }}
+        >
+          Rename Skenario
+        </Button>
       </Group>
 
       <div className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
@@ -337,6 +390,38 @@ export default function ScenarioDetailPage() {
           </Accordion>
         )}
       </div>
+
+      <Modal
+        opened={renameOpen}
+        onClose={() => !renaming && setRenameOpen(false)}
+        title="Rename Skenario"
+        centered
+      >
+        <Stack>
+          <TextInput
+            label="Nama Skenario"
+            placeholder="Masukkan nama skenario baru"
+            value={renameName}
+            onChange={(e) => setRenameName(e.currentTarget.value)}
+            required
+          />
+          <Textarea
+            label="Deskripsi"
+            placeholder="Catatan konfigurasi atau tujuan eksperimen..."
+            value={renameDescription}
+            onChange={(e) => setRenameDescription(e.currentTarget.value)}
+            minRows={3}
+          />
+          <Group justify="flex-end" mt="sm">
+            <Button variant="default" onClick={() => setRenameOpen(false)} disabled={renaming}>
+              Batal
+            </Button>
+            <Button onClick={handleRename} loading={renaming}>
+              Simpan Perubahan
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
     </div>
   );
 }

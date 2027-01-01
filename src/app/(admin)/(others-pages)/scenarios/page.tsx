@@ -28,6 +28,9 @@ export default function ScenariosPage() {
   const [modalOpen, setModalOpen] = useState<boolean>(false);
   const [name, setName] = useState<string>("");
   const [description, setDescription] = useState<string>("");
+  const [renameTarget, setRenameTarget] = useState<Scenario | null>(null);
+  const [renameName, setRenameName] = useState<string>("");
+  const [renameDescription, setRenameDescription] = useState<string>("");
   const { setColorScheme } = useMantineColorScheme();
 
   useEffect(() => {
@@ -110,6 +113,47 @@ export default function ScenariosPage() {
     } else {
       notifications.show({
         title: "Gagal Membuat Ronde",
+        message: res.message || "Terjadi kesalahan pada server.",
+        color: "red",
+      });
+    }
+  };
+
+  const openRenameModal = (scenario: Scenario) => {
+    setRenameTarget(scenario);
+    setRenameName(scenario.name);
+    setRenameDescription(scenario.description || "");
+  };
+
+  const handleRenameScenario = async () => {
+    if (!renameTarget) return;
+    if (!renameName.trim()) {
+      notifications.show({
+        title: "Nama Skenario Wajib Diisi",
+        message: "Masukkan nama skenario terlebih dahulu.",
+        color: "red",
+      });
+      return;
+    }
+
+    setSubmitting(true);
+    const res = await ScenarioService.renameScenario(renameTarget.id, {
+      name: renameName.trim(),
+      description: renameDescription.trim(),
+    });
+    setSubmitting(false);
+
+    if (res.status >= 200 && res.status < 300 && res.data) {
+      notifications.show({
+        title: "Skenario Diperbarui",
+        message: res.message || "Nama skenario berhasil diubah.",
+        color: "green",
+      });
+      setRenameTarget(null);
+      fetchScenarios();
+    } else {
+      notifications.show({
+        title: "Gagal Mengubah Skenario",
         message: res.message || "Terjadi kesalahan pada server.",
         color: "red",
       });
@@ -202,6 +246,7 @@ export default function ScenariosPage() {
                 <Table.Th>Status</Table.Th>
                 <Table.Th>Jumlah Ronde</Table.Th>
                 <Table.Th>Dibuat</Table.Th>
+                <Table.Th>Aksi</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -220,6 +265,18 @@ export default function ScenariosPage() {
                   </Table.Td>
                   <Table.Td>{scenario.rounds?.length ?? 0}</Table.Td>
                   <Table.Td>{formatTimestamp(scenario.created_at)}</Table.Td>
+                  <Table.Td>
+                    <Button
+                      size="xs"
+                      variant="light"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openRenameModal(scenario);
+                      }}
+                    >
+                      Rename
+                    </Button>
+                  </Table.Td>
                 </Table.Tr>
               ))}
             </Table.Tbody>
@@ -261,6 +318,39 @@ export default function ScenariosPage() {
             </Button>
             <Button onClick={handleCreateScenario} loading={submitting}>
               Buat &amp; Reset Model
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
+
+      {/* Rename Scenario Modal */}
+      <Modal
+        opened={renameTarget !== null}
+        onClose={() => !submitting && setRenameTarget(null)}
+        title="Rename Skenario"
+        centered
+      >
+        <Stack>
+          <TextInput
+            label="Nama Skenario"
+            placeholder="Masukkan nama skenario baru"
+            value={renameName}
+            onChange={(e) => setRenameName(e.currentTarget.value)}
+            required
+          />
+          <Textarea
+            label="Deskripsi"
+            placeholder="Catatan konfigurasi atau tujuan eksperimen..."
+            value={renameDescription}
+            onChange={(e) => setRenameDescription(e.currentTarget.value)}
+            minRows={3}
+          />
+          <Group justify="flex-end" mt="sm">
+            <Button variant="default" onClick={() => setRenameTarget(null)} disabled={submitting}>
+              Batal
+            </Button>
+            <Button onClick={handleRenameScenario} loading={submitting}>
+              Simpan Perubahan
             </Button>
           </Group>
         </Stack>

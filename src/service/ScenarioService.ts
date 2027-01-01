@@ -96,6 +96,29 @@ const ScenarioService = {
       });
     }
   },
+
+  async renameScenario(
+    scenarioId: string,
+    payload: CreateScenarioPayload
+  ): Promise<APIResponse<Scenario>> {
+    try {
+      const response = await APIService.patch<APIResponse<Scenario>>(
+        `/scenarios/${scenarioId}`,
+        payload
+      );
+      return response.data;
+    } catch (exception) {
+      return new Promise((resolve) => {
+        HandleAxiosException(exception, (result) => {
+          resolve({
+            status: result.status,
+            message: result.message,
+            data: undefined,
+          });
+        });
+      });
+    }
+  },
 };
 
 export default ScenarioService;
