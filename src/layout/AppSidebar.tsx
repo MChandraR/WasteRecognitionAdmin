@@ -4,6 +4,11 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useSidebar } from "../context/SidebarContext";
+import { FaUserFriends } from "react-icons/fa";
+import { VscGraphLine } from "react-icons/vsc";
+import { BiNetworkChart } from "react-icons/bi";
+import { LiaNetworkWiredSolid } from "react-icons/lia";
+
 import {
   BoxCubeIcon,
   CalenderIcon,
@@ -33,20 +38,35 @@ const navItems: NavItem[] = [
     path : "/",
   },
   {
-    icon: <CalenderIcon />,
-    name: "Calendar",
-    path: "/calendar",
+    icon: <FaUserFriends width={50} height={50} className="w-6"/>,
+    name: "Users",
+    path: "/users",
   },
   {
-    icon: <UserCircleIcon />,
-    name: "User Profile",
-    path: "/profile",
+    icon: <BiNetworkChart width={50} height={50} className="w-6"/>,
+    name: "Training",
+    path: "/training",
   },
   {
-    name: "Forms",
-    icon: <ListIcon />,
-    path : "/forms",
-  }
+    icon: <LiaNetworkWiredSolid width={50} height={50} className="w-6 p-0"/>,
+    name: "Averaging",
+    path: "/averaging",
+  },
+  {
+    icon: <VscGraphLine  width={50} height={50} className="w-6 font-bold"/>,
+    name: "Model Evaluation",
+    path: "/evaluation",
+  },
+  // {
+  //   icon: <UserCircleIcon />,
+  //   name: "User Profile",
+  //   path: "/profile",
+  // },
+  // {
+  //   name: "Forms",
+  //   icon: <ListIcon />,
+  //   path : "/forms",
+  // }
 ];
 
 const othersItems: NavItem[] = [
@@ -71,12 +91,13 @@ const othersItems: NavItem[] = [
   //   ],
   // },
   {
-    icon: <PlugInIcon />,
-    name: "Authentication",
-    subItems: [
-      { name: "Sign In", path: "/signin", pro: false },
-      { name: "Sign Up", path: "/signup", pro: false },
-    ],
+    icon: <UserCircleIcon  />,
+    name: "Sign In",
+    path : "/signin"
+    // subItems: [
+    //   { name: "Sign In", path: "/signin", pro: false },
+    //   { name: "Sign Up", path: "/signup", pro: false },
+    // ],
   },
 ];
 
