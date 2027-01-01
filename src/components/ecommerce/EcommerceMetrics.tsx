@@ -9,7 +9,7 @@ import { UserStatisticResponse } from "@/models/APIResponse/UserStatisticRespons
 import { useMantineColorScheme } from "@mantine/core";
 
 
-export const EcommerceMetrics = () => {
+export const EcommerceMetrics = ({ scenarioId }: { scenarioId?: string } = {}) => {
   const [userCount, setUsercount] = useState("0");
   const [totalTrainingSessionCount, setTotalTrainingSessionCount] = useState<TotalTrainingCount>()
   const { setColorScheme } = useMantineColorScheme();
@@ -46,11 +46,11 @@ export const EcommerceMetrics = () => {
       },
     });
 
-    TrainingSessionService.getTotalTrainingSessionCount()
+    TrainingSessionService.getTotalTrainingSessionCount(scenarioId)
       ?.then( (data) => {
           setTotalTrainingSessionCount(data)
       })
-  }, []);
+  }, [scenarioId]);
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6">

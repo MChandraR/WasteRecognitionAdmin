@@ -8,9 +8,11 @@ import HandleAxiosException from "@/util/HandleAxiosExcption";
 import { TrainingSessionResponse } from "@/models/APIResponse/TrainingSessionResponse";
 
 const TrainingSessionService = {
-    async getDistributedLabel(): Promise<DistributedTrainingLabelResponse>{
+    async getDistributedLabel(scenarioId?: string): Promise<DistributedTrainingLabelResponse>{
         try{
-            const response = await APIService.get<APIResponse<DistributedTrainingLabelResponse>>("/training/label");
+            const params: Record<string, string> = {};
+            if (scenarioId) params.scenario_id = scenarioId;
+            const response = await APIService.get<APIResponse<DistributedTrainingLabelResponse>>("/training/label", { params });
             return {
                 label_count : response.data.data?.label_count ?? []
             }
@@ -19,9 +21,11 @@ const TrainingSessionService = {
         }
     },
 
-    async getTotalTrainingSessionCount() : Promise<TotalTrainingCount|undefined>{
+    async getTotalTrainingSessionCount(scenarioId?: string) : Promise<TotalTrainingCount|undefined>{
         try{
-            const response = await APIService.get<APIResponse<TotalTrainingSessionCount>>("/training/count")
+            const params: Record<string, string> = {};
+            if (scenarioId) params.scenario_id = scenarioId;
+            const response = await APIService.get<APIResponse<TotalTrainingSessionCount>>("/training/count", { params })
             const data = response.data.data
             if(data == undefined) return
             return {
