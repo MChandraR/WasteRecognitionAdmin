@@ -63,7 +63,7 @@ export default function TrainingPage(){
                 [
                     {
                         series :"data",
-                        data : trainingSessionData[index].loss.map((number)=>Number(number.toFixed(5)))
+                        data : trainingSessionData[index].training_loss.map((number)=>Number(number.toFixed(5)))
                     }
                 ]
             )
@@ -148,9 +148,9 @@ export default function TrainingPage(){
                                 style={{ cursor: 'pointer' }}
                             >
                                 <Table.Td className="text-gray-800 dark:text-white/90 text-lg ">{index + 1}</Table.Td>
-                                <Table.Td className="text-gray-800 dark:text-white/90 text-lg ">{item.last_loss}</Table.Td>
+                                <Table.Td className="text-gray-800 dark:text-white/90 text-lg ">{item.final_loss}</Table.Td>
                                 <Table.Td className="text-gray-800 dark:text-white/90 text-lg ">{item.num_data}</Table.Td>
-                                <Table.Td className="text-gray-800 dark:text-white/90 text-lg ">{item.loss.length}</Table.Td>
+                                <Table.Td className="text-gray-800 dark:text-white/90 text-lg ">{item.training_loss.length}</Table.Td>
                                 <Table.Td className="text-gray-800 dark:text-white/90 text-lg ">{item.status}</Table.Td>
                                 <Table.Td className="text-gray-800 dark:text-white/90 text-lg ">{item.model_version}</Table.Td>
                                 <Table.Td className="text-gray-800 dark:text-white/90 text-lg ">{formatTimestamp(item.created_at)}</Table.Td>

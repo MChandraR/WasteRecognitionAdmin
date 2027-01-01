@@ -4,60 +4,124 @@ import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import StatisticsChart from "@/components/ecommerce/StatisticsChart";
 import ModelEvaluation from "@/models/domain/ModelEvaluation";
 import ModelEvaluationService from "@/service/ModelEvaluationService";
-import { Divider, SegmentedControl, Table, Title, TextInput , Text} from "@mantine/core";
+import { Scenario } from "@/models/domain/Scenario";
+import ScenarioService from "@/service/ScenarioService";
+import { Divider, SegmentedControl, Select, Table, Title, TextInput , Button} from "@mantine/core";
 import options from "../../../../components/charts/options/EvaluationChartOption";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import TablePagination from "@/components/tables/Pagination";
+import ClassifierParamService from "@/service/ClassifierParamService";
 
 const ReactApexChart = dynamic(() => import("react-apexcharts"), {
   ssr: false,
 });
 
-type Metric1D = Exclude<keyof ModelEvaluation, 'confusion_matrix'>;
+interface Eval{
+    accuracy : Array<number>,
+    error_rate : Array<number>,
+    recall : Array<number>,
+    precision : Array<number>,
+    f1_score : Array<number>,
+    confusion_matrix : Array<Array<number>>
+}
+
+type Metric1D = Exclude<keyof Eval, 'confusion_matrix'>;
 
 export default function ModelEvaluationPage() {
     const [evalData, setEvalData] = useState<ModelEvaluation[]>([]);
     const [selectedId, setSelectedId] = useState<number | null>(null);
     const [selectedConfusionMatrix, setSelectedConfusionMatrix] = useState<Array<Array<number>>>([[]])
-    const labels = ["Plastik", "Kertas", "Kaca", "Logam", "Kardus", "Lainnya"];
+    const labels = ["Plastik", "Kertas", "Kaca", "Logam", "Kardus", "Sampah"];
     const [value, setValue] = useState<string>('accuracy');
     const [distributedLabel, setDistributedLabel] = useState<Array<number>>()
     const [searchKey, setSearchKey] = useState<string>("");
+    const [enableModelEvaluation , setEnableModelEvaluation] = useState(true);
     const [currentPaginationIndex, setCurrentPaginationIndex] = useState<number>(1);
+    const [scenarios, setScenarios] = useState<Scenario[]>([]);
+    const [selectedScenarioId, setSelectedScenarioId] = useState<string>("all");
     const numOfDataPerPage = 6;
 
-    useEffect(() => {
-        ModelEvaluationService.getModelEvaluationData().then((data) => {
-            setEvalData(data || []);
-            if(data && data.length > 0){
-                setSelectedConfusionMatrix(data[0].confusion_matrix);
-                setDistributedLabel(data[0]["accuracy" as Metric1D]);
+    function fetchEvaluationData(scenarioIdParam?: string){
+         const targetScenarioId = scenarioIdParam ?? selectedScenarioId;
+         const queryScenarioId = targetScenarioId === "all" ? undefined : targetScenarioId;
+         ModelEvaluationService.getModelEvaluationData(queryScenarioId).then((data) => {
+            const list = data || [];
+            setEvalData(list);
+            setCurrentPaginationIndex(1);
+            if(list.length > 0){
+                setSelectedConfusionMatrix(list[0].confusion_matrix);
+                setDistributedLabel(list[0][value as Metric1D]);
                 setSelectedId(0);
+            } else {
+                setSelectedConfusionMatrix([[]]);
+                setDistributedLabel([]);
+                setSelectedId(null);
             }
         });
+    }
+
+    useEffect(() => {
+       ScenarioService.getAllScenarios().then((res) => {
+           const list = res.data || [];
+           setScenarios(list);
+           const active = list.find((s) => s.status === "active");
+           const initialScenarioId = active ? active.id : (list[0]?.id ?? "all");
+           setSelectedScenarioId(initialScenarioId);
+       });
     }, []);
 
-    // FUNGSI BARU: Menghitung Weighted Average berdasarkan Confusion Matrix
-    const getWeightedAvg = (metricArr: number[], matrix: number[][]) => {
-        if (!matrix || matrix.length === 0 || !metricArr || metricArr.length !== matrix.length) return 0;
+    useEffect(() => {
+       fetchEvaluationData(selectedScenarioId);
+    }, [selectedScenarioId]);
 
-        let totalSupport = 0;
-        let weightedSum = 0;
-        let f1ScoreSum = 0;
-
-        for (let i = 0; i < matrix.length; i++) {
-            // Menghitung jumlah aktual data per kelas (support) dari baris matrix
-            // Asumsi: Baris = True Label, Kolom = Predicted Label
-            const classSupport = matrix[i].reduce((sum, val) => sum + val, 0);
+    function handleModelEvaluation(){
+        setEnableModelEvaluation(false);
+        ModelEvaluationService.evaluateModel().then((response)=>{
+            alert(response.message);
+            setEnableModelEvaluation(true);
+            fetchEvaluationData();
+        });
             
-            totalSupport += classSupport;
-            f1ScoreSum += metricArr[i]  // Mengalikan metric dengan support untuk mendapatkan weighted sum
-            weightedSum += (metricArr[i] * classSupport);
+    }
+
+    // FUNGSI BARU: Menghitung Macro Average Precision, Recall, & F1 langsung dari Confusion Matrix
+    const getMacroMetricsFromMatrix = (matrix: number[][]) => {
+        if (!matrix || matrix.length === 0 || matrix[0].length === 0) {
+            return { precision: 0, recall: 0, f1: 0 };
         }
 
-        return f1ScoreSum / matrix.length;
-        return totalSupport === 0 ? 0 : (weightedSum / totalSupport);
+        const numClasses = matrix.length;
+        let totalPrecision = 0;
+        let totalRecall = 0;
+        let totalF1 = 0;
+
+        for (let i = 0; i < numClasses; i++) {
+            const tp = matrix[i][i];
+
+            // Total Baris i (Actual Positive)
+            const actualPositive = matrix[i].reduce((sum, val) => sum + val, 0);
+
+            // Total Kolom i (Predicted Positive)
+            let predictedPositive = 0;
+            for (let j = 0; j < numClasses; j++) {
+                predictedPositive += matrix[j][i];
+            }
+
+            const precision = predictedPositive === 0 ? 0 : tp / predictedPositive;
+            const recall = actualPositive === 0 ? 0 : tp / actualPositive;
+            const f1 = (precision + recall) === 0 ? 0 : (2 * precision * recall) / (precision + recall);
+
+            totalPrecision += precision;
+            totalRecall += recall;
+            totalF1 += f1;
+        }
+
+        return {
+            precision: totalPrecision / numClasses,
+            recall: totalRecall / numClasses,
+            f1: totalF1 / numClasses
+        };
     };
 
     const getAccuracy  = (arr:number[][]) =>{
@@ -86,11 +150,39 @@ export default function ModelEvaluationPage() {
         return totalData === 0 ? 0 : totalIncorrect/totalData;
     };
 
+    function handleSaveClassifierParam(){
+       ClassifierParamService.saveClassifierParam().then((response)=>{
+        alert(response.message);
+       });
+    }
+
     return (
         <div>
+            <div className="flex flex-wrap items-end justify-between gap-4 mb-4">
+                <div>
+                    <Button disabled={!enableModelEvaluation} onClick={handleModelEvaluation}>Evaluate Model</Button>
+                    <Button className="ml-2" onClick={handleSaveClassifierParam}>Save Classifier Param</Button>
+                </div>
+                <Select
+                    label="Filter Skenario"
+                    placeholder="Pilih skenario"
+                    value={selectedScenarioId}
+                    onChange={(val) => setSelectedScenarioId(val || "all")}
+                    data={[
+                        { value: "all", label: "Semua Skenario" },
+                        ...scenarios.map((s) => ({
+                            value: s.id,
+                            label: `${s.name} (${s.status})`,
+                        })),
+                    ]}
+                    className="w-full sm:w-72"
+                />
+            </div>
+
+                
             <PageBreadcrumb pageTitle="Model Evaluation" />
 
-            <StatisticsChart/>
+            <StatisticsChart scenarioId={selectedScenarioId === "all" ? undefined : selectedScenarioId} />
 
             <div className="w-full mt-5 rounded-2xl mb-10 border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/3 md:p-6">
                 <div className="w-full flex">
@@ -160,15 +252,19 @@ export default function ModelEvaluationPage() {
                                 <Table.Th className="text-lg text-gray-800 dark:text-white/90">No.</Table.Th>
                                 <Table.Th className="text-lg text-gray-800 dark:text-white/90">Accuracy</Table.Th>
                                 <Table.Th className="text-lg text-gray-800 dark:text-white/90">Error Rate</Table.Th>
-                                <Table.Th className="text-lg text-gray-800 dark:text-white/90">Precision (W.A)</Table.Th>
-                                <Table.Th className="text-lg text-gray-800 dark:text-white/90">Recall (W.A)</Table.Th>
-                                <Table.Th className="text-lg text-gray-800 dark:text-white/90">F1 Score (W.A)</Table.Th>
+                                <Table.Th className="text-lg text-gray-800 dark:text-white/90">Precision (Macro)</Table.Th>
+                                <Table.Th className="text-lg text-gray-800 dark:text-white/90">Recall (Macro)</Table.Th>
+                                <Table.Th className="text-lg text-gray-800 dark:text-white/90">F1 Score (Macro)</Table.Th>
+                                <Table.Th className="text-lg text-gray-800 dark:text-white/90">Loss</Table.Th>
                             </Table.Tr>
                         </Table.Thead>
                         <Table.Tbody>
                             {evalData.map((item, index) => {
                               if(index < (numOfDataPerPage * (currentPaginationIndex-1)) || index >= (numOfDataPerPage*currentPaginationIndex)) return null;
                               
+                              // PANGGIL FUNGSI PERHITUNGAN BARU DI SINI
+                              const macroMetrics = getMacroMetricsFromMatrix(item.confusion_matrix);
+
                               return (
                                 <Table.Tr 
                                     key={index} 
@@ -180,13 +276,16 @@ export default function ModelEvaluationPage() {
                                     bg={selectedId === index ? 'blue.1' : undefined}
                                     style={{ cursor: 'pointer' }}
                                 >
-                                    <Table.Td className="text-lg text-gray-800 dark:text-white/90">{index + 1}</Table.Td>
+                                    <Table.Td className="text-lg text-gray-800 dark:text-white/90">{item.created_at}</Table.Td>
                                     <Table.Td className="text-lg text-gray-800 dark:text-white/90">{getAccuracy(item.confusion_matrix).toFixed(4)}</Table.Td>
                                     <Table.Td className="text-lg text-gray-800 dark:text-white/90">{getLoss(item.confusion_matrix).toFixed(4)}</Table.Td>
-                                    {/* MENGGUNAKAN getWeightedAvg di sini */}
-                                    <Table.Td className="text-lg text-gray-800 dark:text-white/90">{getWeightedAvg(item.precision, item.confusion_matrix).toFixed(4)}</Table.Td>
-                                    <Table.Td className="text-lg text-gray-800 dark:text-white/90">{getWeightedAvg(item.recall, item.confusion_matrix).toFixed(4)}</Table.Td>
-                                    <Table.Td className="text-lg text-gray-800 dark:text-white/90">{getWeightedAvg(item.f1_score, item.confusion_matrix).toFixed(4)}</Table.Td>
+                                    
+                                    {/* Menampilkan hasil kalkulasi langsung dari matriks */}
+                                    <Table.Td className="text-lg text-gray-800 dark:text-white/90">{macroMetrics.precision.toFixed(4)}</Table.Td>
+                                    <Table.Td className="text-lg text-gray-800 dark:text-white/90">{macroMetrics.recall.toFixed(4)}</Table.Td>
+                                    <Table.Td className="text-lg text-gray-800 dark:text-white/90">{macroMetrics.f1 ? macroMetrics.f1.toFixed(4) : 'N/A'}</Table.Td>
+                                    
+                                    <Table.Td className="text-lg text-gray-800 dark:text-white/90">{item.loss ? item.loss.toFixed(4) : 'N/A'}</Table.Td>
                                 </Table.Tr>
                               )
                             }

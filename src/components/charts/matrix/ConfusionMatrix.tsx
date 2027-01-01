@@ -19,7 +19,7 @@ const ConfusionMatrix = ({ matrixData, labels }: ConfusionMatrixProps) => {
         
        <ResponsiveHeatMap
             data={data}
-            margin={{ top: 20, right:100, bottom: 20, left: 20 }} // Left dikecilkan karena sudah kosong
+            margin={{ top: 60, right: 100, bottom: 20, left: 30 }}
             colors={{
                 type: 'sequential',
                 scheme: 'blues',
@@ -28,24 +28,43 @@ const ConfusionMatrix = ({ matrixData, labels }: ConfusionMatrixProps) => {
             axisTop={{
                 tickSize: 5,
                 tickPadding: 5,
-                legend: 'Predicted Label',
+                legend: 'Hasil Klasifikasi',
                 legendPosition: 'middle',
-                legendOffset: -40
+                legendOffset: -50
             }}     
-            axisLeft = {null}       
+            axisLeft={null}       
             axisRight={{
-                tickRotation : 0,
+                tickRotation: 0,
                 tickSize: 5,
                 tickPadding: 5,
-                legend: '',
+                legend: 'Label Aktual',
                 legendPosition: 'middle',
-                legendOffset: 50 
+                legendOffset: -550,
             }}
             
+            // Tambahkan properti theme di bawah ini
+            theme={{
+                axis: {
+                    legend: {
+                        text: {
+                            fontWeight: 'bold', // Membuat teks keterangan sumbu menjadi tebal
+                            fontSize: 16,       // Opsional: sesuaikan ukuran font jika diperlukan
+                            fill: '#333333',     // Opsional: sesuaikan warna teks
+                        }
+                    },
+                    // Jika Anda juga ingin menebalkan label/tulisan (Plastik, Kertas, dll) di setiap tick sumbu:
+                    ticks: {
+                        text: {
+                            fontWeight: 'normal' // Ubah ke 'bold' jika label sumbu juga ingin ditebalkan
+                        }
+                    }
+                }
+            }}
+
             labelTextColor={(cell) => {
                 let rgb = cell.color.replace('rgb', '').replace(')', '').replace('(', '').split(',')  
                 let grayscale = 0.299 * parseInt(rgb[0]) + 0.587 * parseInt(rgb[1]) + 0.114 * parseInt(rgb[2]);
-                console.log(grayscale , cell.value)
+                console.log(grayscale, cell.value)
 
                 if (cell.value != null && grayscale <= 150) {
                     return '#e3e5e8'

@@ -1,8 +1,15 @@
 export default interface ModelEvaluation{
+    _id? : string,
     accuracy : Array<number>,
     error_rate : Array<number>,
     recall : Array<number>,
     precision : Array<number>,
     f1_score : Array<number>,
-    confusion_matrix : Array<Array<number>>
+    confusion_matrix : Array<Array<number>>,
+    loss : number,
+    model_version? : string,
+    created_at? : number,
+    scenario_id? : string,
+    round_id? : string,
+    round_number? : number,
 }

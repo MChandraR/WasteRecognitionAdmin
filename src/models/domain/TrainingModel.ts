@@ -4,7 +4,7 @@ export interface TrainingModel{
     weight_id : string;
     num_data : number;
     label_count : number[];
-     init_loss : number;
+    init_loss : number;
     training_loss : number[];
     final_loss : number;
     created_at : number;
@@ -12,4 +12,10 @@ export interface TrainingModel{
     training_accuracy : number[];
     final_accuracy : number;
     model_version : string;
+    status : string;
+    training_time? : number;
+    local_accuracy? : number;
+    scenario_id? : string;
+    round_id? : string;
+    round_number? : number;
 }
