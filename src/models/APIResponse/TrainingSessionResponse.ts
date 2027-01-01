@@ -13,4 +13,18 @@ export interface TrainingSessionResponse{
     training_accuracy : number[];
     final_accuracy : number;
     status : string;
+    training_time? : number;
+    memory_usage? : number[];
+    energy_usage? : number[];
+    local_accuracy? : number;
+    scenario_id? : string;
+    round_id? : string;
+    round_number? : number;
+    pure_training_time? : number;
+    native_memory_usage? : number[];
+    cpu_usage? : number[];
+    battery_voltage_mv? : number;
+    upload_bytes? : number;
+    download_bytes? : number;
+    download_latency_ms? : number;
 }

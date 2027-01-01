@@ -130,6 +130,10 @@ export default function TrainingPage(){
                             <Table.Th className="text-gray-800 dark:text-white/90 text-lg">Jumlah Data</Table.Th>
                             <Table.Th className="text-gray-800 dark:text-white/90 text-lg text-center">Iterasi</Table.Th>
                             <Table.Th className="text-gray-800 dark:text-white/90 text-lg">Status</Table.Th>
+                            <Table.Th className="text-gray-800 dark:text-white/90 text-lg">Latency</Table.Th>
+                            <Table.Th className="text-gray-800 dark:text-white/90 text-lg">Avg CPU</Table.Th>
+                            <Table.Th className="text-gray-800 dark:text-white/90 text-lg">RAM (JVM/Native)</Table.Th>
+                            <Table.Th className="text-gray-800 dark:text-white/90 text-lg">Comm (Up/Down)</Table.Th>
                             <Table.Th className="text-gray-800 dark:text-white/90 text-lg">Model Version</Table.Th>
                             <Table.Th className="text-gray-800 dark:text-white/90 text-lg">Created At</Table.Th>
                         </Table.Tr>
@@ -137,6 +141,17 @@ export default function TrainingPage(){
                     <Table.Tbody>
                         {trainingSessionData.map((item, index) => {
                             if(index < (numOfDataPerPage * (currentPaginationIndex-1)) || index >= (numOfDataPerPage*currentPaginationIndex)) return 
+                            const avgCpu = item.cpu_usage?.length
+                                ? `${(item.cpu_usage.reduce((a, b) => a + b, 0) / item.cpu_usage.length).toFixed(1)}%`
+                                : "-";
+                            const avgJvmMb = item.memory_usage?.length
+                                ? `${(item.memory_usage.reduce((a, b) => a + b, 0) / item.memory_usage.length / (1024 * 1024)).toFixed(1)}M`
+                                : "-";
+                            const avgNativeMb = item.native_memory_usage?.length
+                                ? `${(item.native_memory_usage.reduce((a, b) => a + b, 0) / item.native_memory_usage.length / (1024 * 1024)).toFixed(1)}M`
+                                : "-";
+                            const upKb = item.upload_bytes ? `${(item.upload_bytes / 1024).toFixed(1)}K` : "-";
+                            const downKb = item.download_bytes ? `${(item.download_bytes / 1024).toFixed(1)}K` : "-";
                             return (
                             <Table.Tr 
                                 key={index} 
@@ -152,6 +167,10 @@ export default function TrainingPage(){
                                 <Table.Td className="text-gray-800 dark:text-white/90 text-lg ">{item.num_data}</Table.Td>
                                 <Table.Td className="text-gray-800 dark:text-white/90 text-lg ">{item.training_loss.length}</Table.Td>
                                 <Table.Td className="text-gray-800 dark:text-white/90 text-lg ">{item.status}</Table.Td>
+                                <Table.Td className="text-gray-800 dark:text-white/90 text-lg ">{item.pure_training_time ?? item.training_time ?? "-"}ms</Table.Td>
+                                <Table.Td className="text-gray-800 dark:text-white/90 text-lg ">{avgCpu}</Table.Td>
+                                <Table.Td className="text-gray-800 dark:text-white/90 text-lg ">{avgJvmMb} / {avgNativeMb}</Table.Td>
+                                <Table.Td className="text-gray-800 dark:text-white/90 text-lg ">{upKb} / {downKb}</Table.Td>
                                 <Table.Td className="text-gray-800 dark:text-white/90 text-lg ">{item.model_version}</Table.Td>
                                 <Table.Td className="text-gray-800 dark:text-white/90 text-lg ">{formatTimestamp(item.created_at)}</Table.Td>
                             </Table.Tr>
