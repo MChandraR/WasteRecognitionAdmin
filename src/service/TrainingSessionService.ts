@@ -33,9 +33,12 @@ const TrainingSessionService = {
         }
     },
 
-    async getAllTrainingData() : Promise<APIResponse<TrainingModel[]>>{
+    async getAllTrainingData(scenarioId?: string, roundId?: string) : Promise<APIResponse<TrainingModel[]>>{
         try{
-            const response = await APIService.get<APIResponse<TrainingSessionResponse[]>>("/training");
+            const params: Record<string, string> = {};
+            if (scenarioId) params.scenario_id = scenarioId;
+            if (roundId) params.round_id = roundId;
+            const response = await APIService.get<APIResponse<TrainingSessionResponse[]>>("/training", { params });
             return {
                 status : response.status,
                 message : response.data.message,

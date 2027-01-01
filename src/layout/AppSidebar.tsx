@@ -44,6 +44,11 @@ const navItems: NavItem[] = [
   },
   {
     icon: <BiNetworkChart width={50} height={50} className="w-6"/>,
+    name: "Scenarios",
+    path: "/scenarios",
+  },
+  {
+    icon: <BiNetworkChart width={50} height={50} className="w-6"/>,
     name: "Training",
     path: "/training",
   },
