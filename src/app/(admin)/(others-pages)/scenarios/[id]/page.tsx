@@ -66,6 +66,23 @@ function computeMacroMetrics(matrix: number[][]) {
   };
 }
 
+function formatAvg(values?: number[], decimals = 1): string {
+  if (!values || values.length === 0) return "-";
+  const avg = values.reduce((a, b) => a + b, 0) / values.length;
+  return avg.toFixed(decimals);
+}
+
+function formatAvgMb(values?: number[]): string {
+  if (!values || values.length === 0) return "-";
+  const avgMb = values.reduce((a, b) => a + b, 0) / values.length / (1024 * 1024);
+  return `${avgMb.toFixed(1)} MB`;
+}
+
+function formatKb(bytes?: number): string {
+  if (!bytes || bytes <= 0) return "-";
+  return `${(bytes / 1024).toFixed(1)} KB`;
+}
+
 export default function ScenarioDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
@@ -218,6 +235,10 @@ export default function ScenarioDetailPage() {
                                 <Table.Th>Init Loss</Table.Th>
                                 <Table.Th>Final Loss</Table.Th>
                                 <Table.Th>Final Accuracy</Table.Th>
+                                <Table.Th>Latency (Pure/Total)</Table.Th>
+                                <Table.Th>Avg CPU</Table.Th>
+                                <Table.Th>RAM (JVM / Native)</Table.Th>
+                                <Table.Th>Comm (Up / Down)</Table.Th>
                                 <Table.Th>Status</Table.Th>
                                 <Table.Th>Waktu</Table.Th>
                               </Table.Tr>
@@ -230,6 +251,22 @@ export default function ScenarioDetailPage() {
                                   <Table.Td>{session.init_loss?.toFixed(4)}</Table.Td>
                                   <Table.Td>{session.final_loss?.toFixed(4)}</Table.Td>
                                   <Table.Td>{session.final_accuracy?.toFixed(4)}</Table.Td>
+                                  <Table.Td>
+                                    {session.pure_training_time ? `${session.pure_training_time}ms` : "-"} /{" "}
+                                    {session.training_time ? `${session.training_time}ms` : "-"}
+                                  </Table.Td>
+                                  <Table.Td>
+                                    {session.cpu_usage && session.cpu_usage.length > 0
+                                      ? `${formatAvg(session.cpu_usage, 1)}%`
+                                      : "-"}
+                                  </Table.Td>
+                                  <Table.Td>
+                                    {formatAvgMb(session.memory_usage)} /{" "}
+                                    {formatAvgMb(session.native_memory_usage)}
+                                  </Table.Td>
+                                  <Table.Td>
+                                    {formatKb(session.upload_bytes)} / {formatKb(session.download_bytes)}
+                                  </Table.Td>
                                   <Table.Td>
                                     <Badge
                                       color={session.status === "trained" ? "green" : "yellow"}
