@@ -10,7 +10,7 @@ import ModelEvaluation from "@/models/domain/ModelEvaluation";
 
 const Chart = dynamic(() => import("react-apexcharts"), { ssr: false });
 
-export default function StatisticsChart() {
+export default function StatisticsChart({ scenarioId }: { scenarioId?: string } = {}) {
   const datePickerRef = useRef<HTMLInputElement>(null);
   const [modelEvaluationData, setModelEvaluationData] = useState<ModelEvaluation>({ accuracy : [], error_rate : [], precision : [], recall : [] , f1_score :[] , confusion_matrix: []})
   const [selected, setSelected] = useState<number[]>([1]);
@@ -18,7 +18,7 @@ export default function StatisticsChart() {
   const calculateAverageValue = (arrayData : number[]) => arrayData.reduce( (a, b) =>   a + b ,0) / arrayData.length ;
 
   useEffect(()=>{
-    ModelEvaluationService.getModelEvaluationData()?.then( (data) => {
+    ModelEvaluationService.getModelEvaluationData(scenarioId)?.then( (data) => {
       let averageAccList : number[] = []
       let averageErrorRateList : number[] = []
       let averagePrecisionList : number[] = []
@@ -54,7 +54,7 @@ export default function StatisticsChart() {
       console.log(averageF1ScoreList)
 
     })
-  },[]);
+  },[scenarioId]);
 
   useEffect(() => {
     if (!datePickerRef.current) return;
