@@ -9,12 +9,13 @@ import { useEffect, useState } from "react";
 import { DropdownItem } from "../ui/dropdown/DropdownItem";
 import GlobalModelService from "@/service/GlobalModelService";
 import GlobalModelInfo from "@/models/domain/GlobalModelInfo";
+import ModelEvaluationService from "@/service/ModelEvaluationService";
 // Dynamically import the ReactApexChart component
 const ReactApexChart = dynamic(() => import("react-apexcharts"), {
   ssr: false,
 });
 
-export default function ModelStatisticChart() {
+export default function ModelStatisticChart({ scenarioId }: { scenarioId?: string } = {}) {
   const getDateTime = ()=>{
     const date =  new Date( (globalModelInfo?.last_updated ?? 1776439776) * 1000)
     return date.toLocaleString('id-ID', {
@@ -89,6 +90,42 @@ export default function ModelStatisticChart() {
   }
 
   useEffect(() => {
+    if (scenarioId) {
+      Promise.all([
+        GlobalModelService.getGlobalModelInfo(),
+        ModelEvaluationService.getModelEvaluationData(scenarioId),
+      ])
+        .then(([info, evalList]) => {
+          if (evalList && evalList.length > 0) {
+            const latestEval = evalList[evalList.length - 1];
+            const matrix = latestEval.confusion_matrix || [];
+            let correct = 0;
+            let total = 0;
+            for (let i = 0; i < matrix.length; i++) {
+              for (let j = 0; j < matrix[i].length; j++) {
+                total += matrix[i][j];
+                if (i === j) correct += matrix[i][j];
+              }
+            }
+            const acc = total > 0 ? correct / total : 0;
+            setGlobalModelInfo({
+              ...info,
+              model_version: latestEval.model_version || info.model_version,
+              accuracy: acc,
+              last_updated: latestEval.created_at ?? info.last_updated,
+            });
+            setSeriesChart([Number((acc * 100.0).toFixed(2))]);
+          } else {
+            setGlobalModelInfo({ ...info, accuracy: 0 });
+            setSeriesChart([0]);
+          }
+        })
+        .catch((error) => {
+          console.error("Error fetching scenario model info:", error);
+        });
+      return;
+    }
+
     GlobalModelService.getGlobalModelInfo()
       .then((response) => {
         console.log("Global Model Info:", response);
@@ -98,7 +135,7 @@ export default function ModelStatisticChart() {
       .catch((error) => {
         console.error("Error fetching global model info:", error);
       });
-  }, []);
+  }, [scenarioId]);
 
 
   return (

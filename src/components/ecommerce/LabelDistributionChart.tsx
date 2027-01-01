@@ -12,7 +12,7 @@ const ReactApexChart = dynamic(() => import("react-apexcharts"), {
   ssr: false,
 });
 
-export default function LabelDistributionChart() {
+export default function LabelDistributionChart({ scenarioId }: { scenarioId?: string } = {}) {
   const seriesChart = [];
   const [distributedLabel, setDistributedLabel] = useState<Array<number>|undefined>(undefined)
 
@@ -113,12 +113,12 @@ export default function LabelDistributionChart() {
   }
 
   useEffect(()=>{
-      TrainingSessionService.getDistributedLabel()
+      TrainingSessionService.getDistributedLabel(scenarioId)
       .then((distributedLabelData)=>{
           setDistributedLabel(distributedLabelData.label_count)
       })
     
-  },[]);
+  },[scenarioId]);
 
   return (
     <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white px-5 pt-5 dark:border-gray-800 dark:bg-white/3 sm:px-6 sm:pt-6">
