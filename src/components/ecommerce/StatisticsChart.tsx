@@ -1,15 +1,60 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { ApexOptions } from "apexcharts";
 import flatpickr from "flatpickr";
-import ChartTab from "../common/ChartTab";
+import GraphTab from "../common/GraphTab";
 import { CalenderIcon } from "../../icons";
+import ModelEvaluationService from "@/service/ModelEvaluationService";
+import ModelEvaluation from "@/models/domain/ModelEvaluation";
 
 const Chart = dynamic(() => import("react-apexcharts"), { ssr: false });
 
-export default function StatisticsChart() {
+export default function StatisticsChart({ scenarioId }: { scenarioId?: string } = {}) {
   const datePickerRef = useRef<HTMLInputElement>(null);
+  const [modelEvaluationData, setModelEvaluationData] = useState<ModelEvaluation>({ accuracy : [], error_rate : [], precision : [], recall : [] , f1_score :[] , confusion_matrix: [], loss: 0})
+  const [selected, setSelected] = useState<number[]>([1]);
+
+  const calculateAverageValue = (arrayData : number[]) => arrayData.reduce( (a, b) =>   a + b ,0) / arrayData.length ;
+
+  useEffect(()=>{
+    ModelEvaluationService.getModelEvaluationData(scenarioId)?.then( (data) => {
+      let averageAccList : number[] = []
+      let averageErrorRateList : number[] = []
+      let averagePrecisionList : number[] = []
+      let averageRecallList : number[] = []
+      let averageF1ScoreList : number[] = []
+      const modelEvaluationData : ModelEvaluation = { accuracy : [], error_rate : [], precision : [], recall : [] , f1_score :[] , confusion_matrix: [], loss: 0}
+      data?.forEach((modelEvaluation)=>{
+
+          const averageAccurac = calculateAverageValue(modelEvaluation.accuracy);
+          const averageErrorRate = calculateAverageValue(modelEvaluation.error_rate)
+          const averagePrecission = calculateAverageValue(modelEvaluation.precision)
+          const averageRecall = calculateAverageValue(modelEvaluation.recall)
+          const averageF1Score = calculateAverageValue(modelEvaluation.f1_score)
+
+          averageAccList.push(averageAccurac)
+          averageErrorRateList.push(averageErrorRate)
+          averagePrecisionList.push(averagePrecission)
+          averageRecallList.push(averageRecall)
+          averageF1ScoreList.push(averageF1Score)
+
+          modelEvaluationData.accuracy.push(Number(averageAccurac.toFixed(2)))
+          modelEvaluationData.precision.push(Number(averagePrecission.toFixed(2)))
+          modelEvaluationData.error_rate.push(Number(averageErrorRate.toFixed(2)))
+          modelEvaluationData.recall.push(Number(averageRecall.toFixed(2)))
+          modelEvaluationData.f1_score.push(Number(averageF1Score.toFixed(2)))
+      })
+      setModelEvaluationData(modelEvaluationData)
+      console.log(modelEvaluationData)
+      console.log(averageAccList)
+      console.log(averageErrorRateList)
+      console.log(averagePrecisionList)
+      console.log(averageRecallList)
+      console.log(averageF1ScoreList)
+
+    })
+  },[scenarioId]);
 
   useEffect(() => {
     if (!datePickerRef.current) return;
@@ -44,7 +89,7 @@ export default function StatisticsChart() {
       position: "top",
       horizontalAlign: "left",
     },
-    colors: ["#965FFF", "#9CB9FF"], // Define line colors
+    colors: ["#00c42e", "#d1001f", "#0095ff","#d1ae00", "#004bd6"], // Define line colors
     chart: {
       fontFamily: "Outfit, sans-serif",
       height: 310,
@@ -54,14 +99,14 @@ export default function StatisticsChart() {
       },
     },
     stroke: {
-      curve: "straight", // Define the line style (straight, smooth, or step)
+      curve: "smooth", // Define the line style (straight, smooth, or step)
       width: [2, 2], // Line width for each dataset
     },
 
     fill: {
       type: "gradient",
       gradient: {
-        opacityFrom: 0.55,
+        opacityFrom: 0.2,
         opacityTo: 0,
       },
     },
@@ -97,18 +142,7 @@ export default function StatisticsChart() {
     xaxis: {
       type: "category", // Category-based x-axis
       categories: [
-        "Jan",
-        "Feb",
-        "Mar",
-        "Apr",
-        "May",
-        "Jun",
-        "Jul",
-        "Aug",
-        "Sep",
-        "Oct",
-        "Nov",
-        "Dec",
+        
       ],
       axisBorder: {
         show: false, // Hide x-axis border
@@ -135,15 +169,27 @@ export default function StatisticsChart() {
       },
     },
   };
-
+  
   const series = [
     {
       name: "Akurasi",
-      data: [0.9, 0.85, 0.8, 0.75, 0.8, 0.75, 0.8, 0.85, 0.9, 0.85, 0.9, 0.85],
+      data: selected.includes(1) || selected.includes(2)? modelEvaluationData?.accuracy : [],
     },
     {
-      name: "Loss",
-      data: [0.1, 0.15, 0.2, 0.25, 0.2, 0.3, 0.25, 0.2, 0.15, 0.1, 0.05, 0.1],
+      name: "Error Rate",
+      data: selected.includes(1) || selected.includes(3)? modelEvaluationData?.error_rate : [],
+    },
+    {
+      name: "Precision",
+      data: selected.includes(1) || selected.includes(4)? modelEvaluationData?.precision : [],
+    },
+    {
+      name: "Recall",
+      data: selected.includes(1) || selected.includes(5)? modelEvaluationData?.recall : [],
+    },
+    {
+      name: "F1 Score",
+      data: selected.includes(1) || selected.includes(6)? modelEvaluationData?.f1_score : []  ,
     },
   ];
   return (
@@ -158,15 +204,15 @@ export default function StatisticsChart() {
           </p>
         </div>
         <div className="flex items-center gap-3 sm:justify-end">
-          <ChartTab />
-          <div className="relative inline-flex items-center">
+          <GraphTab selected={selected} setSelected={setSelected}/>
+          {/* <div className="relative inline-flex items-center">
             <CalenderIcon className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 lg:left-3 lg:top-1/2 lg:translate-x-0 lg:-translate-y-1/2  text-gray-500 dark:text-gray-400 pointer-events-none z-10" />
             <input
               ref={datePickerRef}
               className="h-10 w-10 lg:w-40 lg:h-auto  lg:pl-10 lg:pr-3 lg:py-2 rounded-lg border border-gray-200 bg-white text-sm font-medium text-transparent lg:text-gray-700 outline-none dark:border-gray-700 dark:bg-gray-800 dark:lg:text-gray-300 cursor-pointer"
               placeholder="Select date range"
             />
-          </div>
+          </div> */}
         </div>
       </div>
 

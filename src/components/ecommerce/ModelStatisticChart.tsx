@@ -5,15 +5,32 @@ import { ApexOptions } from "apexcharts";
 import dynamic from "next/dynamic";
 import { Dropdown } from "../ui/dropdown/Dropdown";
 import { MoreDotIcon } from "@/icons";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { DropdownItem } from "../ui/dropdown/DropdownItem";
+import GlobalModelService from "@/service/GlobalModelService";
+import GlobalModelInfo from "@/models/domain/GlobalModelInfo";
+import ModelEvaluationService from "@/service/ModelEvaluationService";
 // Dynamically import the ReactApexChart component
 const ReactApexChart = dynamic(() => import("react-apexcharts"), {
   ssr: false,
 });
 
-export default function MonthlyTarget() {
-  const series = [75.55];
+export default function ModelStatisticChart({ scenarioId }: { scenarioId?: string } = {}) {
+  const getDateTime = ()=>{
+    const date =  new Date( (globalModelInfo?.last_updated ?? 1776439776) * 1000)
+    return date.toLocaleString('id-ID', {
+      year: 'numeric',
+      month: 'long', // 'long' untuk nama bulan, '2-digit' untuk angka
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false // Pakai format 24 jam
+    }).replace("pukul", " "); 
+  }
+  const [globalModelInfo, setGlobalModelInfo] = useState<GlobalModelInfo>();
+  const [seriesChart, setSeriesChart] = useState<[number]>([Number( ( (globalModelInfo?.accuracy ?? 0 ) * 100.0 ).toFixed(2) )])
+
   const options: ApexOptions = {
     colors: ["#465FFF"],
     chart: {
@@ -72,8 +89,57 @@ export default function MonthlyTarget() {
     setIsOpen(false);
   }
 
+  useEffect(() => {
+    if (scenarioId) {
+      Promise.all([
+        GlobalModelService.getGlobalModelInfo(),
+        ModelEvaluationService.getModelEvaluationData(scenarioId),
+      ])
+        .then(([info, evalList]) => {
+          if (evalList && evalList.length > 0) {
+            const latestEval = evalList[evalList.length - 1];
+            const matrix = latestEval.confusion_matrix || [];
+            let correct = 0;
+            let total = 0;
+            for (let i = 0; i < matrix.length; i++) {
+              for (let j = 0; j < matrix[i].length; j++) {
+                total += matrix[i][j];
+                if (i === j) correct += matrix[i][j];
+              }
+            }
+            const acc = total > 0 ? correct / total : 0;
+            setGlobalModelInfo({
+              ...info,
+              model_version: latestEval.model_version || info.model_version,
+              accuracy: acc,
+              last_updated: latestEval.created_at ?? info.last_updated,
+            });
+            setSeriesChart([Number((acc * 100.0).toFixed(2))]);
+          } else {
+            setGlobalModelInfo({ ...info, accuracy: 0 });
+            setSeriesChart([0]);
+          }
+        })
+        .catch((error) => {
+          console.error("Error fetching scenario model info:", error);
+        });
+      return;
+    }
+
+    GlobalModelService.getGlobalModelInfo()
+      .then((response) => {
+        console.log("Global Model Info:", response);
+        setGlobalModelInfo(response)
+        setSeriesChart([Number( ( (response.accuracy ) * 100.0 ).toFixed(2) )])
+      })
+      .catch((error) => {
+        console.error("Error fetching global model info:", error);
+      });
+  }, [scenarioId]);
+
+
   return (
-    <div className="rounded-2xl border border-gray-200 bg-gray-100 dark:border-gray-800 dark:bg-white/[0.03]">
+    <div className="rounded-2xl border border-gray-200 bg-gray-100 dark:border-gray-800 dark:bg-gray-900">
       <div className="px-5 pt-5 bg-white shadow-default rounded-2xl pb-11 dark:bg-gray-900 sm:px-6 sm:pt-6">
         <div className="flex justify-between">
           <div>
@@ -81,7 +147,7 @@ export default function MonthlyTarget() {
               Statistik Model
             </h3>
             <p className="mt-1 font-normal text-gray-500 text-theme-sm dark:text-gray-400">
-              Statistik model EfficientNet-B0 pada dataset yang digunakan untuk pelatihan dan pengujian model.
+              Statistik model {globalModelInfo?.model_name} pada dataset yang digunakan untuk pelatihan dan pengujian model.
             </p>
           </div>
           <div className="relative inline-block">
@@ -111,13 +177,17 @@ export default function MonthlyTarget() {
           </div>
         </div>
         <div className="relative ">
-          <div className="max-h-[330px]">
-            <ReactApexChart
-              options={options}
-              series={series}
-              type="radialBar"
-              height={330}
-            />
+          <div className="max-h-[330px]"> 
+            { 
+              globalModelInfo ? (
+                <ReactApexChart
+                  options={options}
+                  series={[Number( ( (globalModelInfo.accuracy ) * 100.0 ).toFixed(2) )]}
+                  type="radialBar"
+                  height={330}
+                />
+                ) : (<></> ) 
+            }
           </div>
 
           <span className="absolute left-1/2 top-full -translate-x-1/2 -translate-y-[95%] rounded-full bg-success-50 px-3 py-1 text-xs font-medium text-success-600 dark:bg-success-500/15 dark:text-success-500">
@@ -125,31 +195,19 @@ export default function MonthlyTarget() {
           </span>
         </div>
         <p className="mx-auto mt-10 w-full max-w-[380px] text-center text-sm text-gray-500 sm:text-base">
-          Akurasi model mencapai 75.55% yang menunjukkan bahwa model memiliki performa yang baik.
+          Akurasi model mencapai {Number( ( (globalModelInfo?.accuracy ?? 0.0) * 100.0 ).toFixed(2) )}% yang menunjukkan bahwa model memiliki performa yang baik.
         </p>
       </div>
 
-      <div className="flex items-center justify-center gap-5 px-6 py-3.5 sm:gap-8 sm:py-5">
+      <div className="flex items-center justify-center gap-5 px-6 py-3.5 sm:gap-8 sm:py-5 ">
+        
+
         <div>
           <p className="mb-1 text-center text-gray-500 text-theme-xs dark:text-gray-400 sm:text-sm">
-            Loss
+            Version
           </p>
           <p className="flex items-center justify-center gap-1 text-base font-semibold text-gray-800 dark:text-white/90 sm:text-lg">
-            0.85
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 16 16"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                fillRule="evenodd"
-                clipRule="evenodd"
-                d="M7.26816 13.6632C7.4056 13.8192 7.60686 13.9176 7.8311 13.9176C7.83148 13.9176 7.83187 13.9176 7.83226 13.9176C8.02445 13.9178 8.21671 13.8447 8.36339 13.6981L12.3635 9.70076C12.6565 9.40797 12.6567 8.9331 12.3639 8.6401C12.0711 8.34711 11.5962 8.34694 11.3032 8.63973L8.5811 11.36L8.5811 2.5C8.5811 2.08579 8.24531 1.75 7.8311 1.75C7.41688 1.75 7.0811 2.08579 7.0811 2.5L7.0811 11.3556L4.36354 8.63975C4.07055 8.34695 3.59568 8.3471 3.30288 8.64009C3.01008 8.93307 3.01023 9.40794 3.30321 9.70075L7.26816 13.6632Z"
-                fill="#D92D20"
-              />
-            </svg>
+            {globalModelInfo?.model_version}
           </p>
         </div>
 
@@ -160,21 +218,7 @@ export default function MonthlyTarget() {
             F1-Score
           </p>
           <p className="flex items-center justify-center gap-1 text-base font-semibold text-gray-800 dark:text-white/90 sm:text-lg">
-            0.78
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 16 16"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                fillRule="evenodd"
-                clipRule="evenodd"
-                d="M7.60141 2.33683C7.73885 2.18084 7.9401 2.08243 8.16435 2.08243C8.16475 2.08243 8.16516 2.08243 8.16556 2.08243C8.35773 2.08219 8.54998 2.15535 8.69664 2.30191L12.6968 6.29924C12.9898 6.59203 12.9899 7.0669 12.6971 7.3599C12.4044 7.6529 11.9295 7.65306 11.6365 7.36027L8.91435 4.64004L8.91435 13.5C8.91435 13.9142 8.57856 14.25 8.16435 14.25C7.75013 14.25 7.41435 13.9142 7.41435 13.5L7.41435 4.64442L4.69679 7.36025C4.4038 7.65305 3.92893 7.6529 3.63613 7.35992C3.34333 7.06693 3.34348 6.59206 3.63646 6.29926L7.60141 2.33683Z"
-                fill="#039855"
-              />
-            </svg>
+            {globalModelInfo ? Number( ( (globalModelInfo.f1_score ) * 100.0 ).toFixed(2) ) : 0}%
           </p>
         </div>
 
@@ -185,23 +229,21 @@ export default function MonthlyTarget() {
             Error Rate
           </p>
           <p className="flex items-center justify-center gap-1 text-base font-semibold text-gray-800 dark:text-white/90 sm:text-lg">
-            0.32
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 16 16"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                fillRule="evenodd"
-                clipRule="evenodd"
-                d="M7.60141 2.33683C7.73885 2.18084 7.9401 2.08243 8.16435 2.08243C8.16475 2.08243 8.16516 2.08243 8.16556 2.08243C8.35773 2.08219 8.54998 2.15535 8.69664 2.30191L12.6968 6.29924C12.9898 6.59203 12.9899 7.0669 12.6971 7.3599C12.4044 7.6529 11.9295 7.65306 11.6365 7.36027L8.91435 4.64004L8.91435 13.5C8.91435 13.9142 8.57856 14.25 8.16435 14.25C7.75013 14.25 7.41435 13.9142 7.41435 13.5L7.41435 4.64442L4.69679 7.36025C4.4038 7.65305 3.92893 7.6529 3.63613 7.35992C3.34333 7.06693 3.34348 6.59206 3.63646 6.29926L7.60141 2.33683Z"
-                fill="#039855"
-              />
-            </svg>
+            {globalModelInfo ? Number( ( (globalModelInfo.error_rate ) * 100.0 ).toFixed(2) ) : 0}%
           </p>
         </div>
+
+        <div className="w-px bg-gray-200 h-7 dark:bg-gray-800"></div>
+
+        <div>
+          <p className="mb-1 text-center text-gray-500 text-theme-xs dark:text-gray-400 sm:text-sm">
+            Last Update
+          </p>
+          <p className="flex items-center justify-center text-center gap-1  font-semibold text-gray-800 dark:text-white/90 sm:text-sm">
+            { getDateTime() }
+          </p>
+        </div>
+
       </div>
     </div>
   );
