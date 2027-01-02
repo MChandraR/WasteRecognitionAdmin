@@ -35,7 +35,12 @@ export default function LabelDistributionChart({ scenarioId }: { scenarioId?: st
       },
     },
     dataLabels: {
-      enabled: false,
+      enabled: true,
+      offsetY: -18,
+      style: {
+        fontSize: "12px",
+        colors: ["#344054"],
+      },
     },
     stroke: {
       show: true,

@@ -12,6 +12,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import TablePagination from "@/components/tables/Pagination";
 import ClassifierParamService from "@/service/ClassifierParamService";
+import { formatTimestamp } from "@/util/DateUtil";
 import JobService, { JobStatus } from "@/service/JobService";
 import JobProgressBanner from "@/components/common/JobProgressBanner";
 
@@ -215,8 +216,8 @@ export default function ModelEvaluationPage() {
             <StatisticsChart scenarioId={selectedScenarioId === "all" ? undefined : selectedScenarioId} />
 
             <div className="w-full mt-5 rounded-2xl mb-10 border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/3 md:p-6">
-                <div className="w-full flex">
-                    <div className="w-1/2 pr-10">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div>
                         <Title order={2} className="pb-5 text-gray-800 dark:text-white/90">Confusion Matrix</Title>
 
                         <div className="mb-5">
@@ -224,7 +225,7 @@ export default function ModelEvaluationPage() {
                         </div>
                     </div>
 
-                    <div className="w-1/2 border-l border-gray-200 dark:border-gray-800 pl-10">
+                    <div className="lg:border-l border-gray-200 dark:border-gray-800 lg:pl-8">
                         <Title order={2} className="pb-5 text-gray-800 dark:text-white/90 ">Statistik</Title>
                         <SegmentedControl
                             value={value}
@@ -279,7 +280,7 @@ export default function ModelEvaluationPage() {
                     <Table highlightOnHover>
                         <Table.Thead>
                             <Table.Tr>
-                                <Table.Th className="text-lg text-gray-800 dark:text-white/90">No.</Table.Th>
+                                <Table.Th className="text-sm font-semibold text-gray-600 dark:text-gray-300">Waktu</Table.Th>
                                 <Table.Th className="text-lg text-gray-800 dark:text-white/90">Accuracy</Table.Th>
                                 <Table.Th className="text-lg text-gray-800 dark:text-white/90">Error Rate</Table.Th>
                                 <Table.Th className="text-lg text-gray-800 dark:text-white/90">Precision (Macro)</Table.Th>
@@ -303,10 +304,10 @@ export default function ModelEvaluationPage() {
                                         setSelectedConfusionMatrix(item.confusion_matrix);
                                         setDistributedLabel(item[value as Metric1D]);
                                     }}
-                                    bg={selectedId === index ? 'blue.1' : undefined}
+                                    bg={selectedId === index ? 'rgba(59, 130, 246, 0.12)' : undefined}
                                     style={{ cursor: 'pointer' }}
                                 >
-                                    <Table.Td className="text-lg text-gray-800 dark:text-white/90">{item.created_at}</Table.Td>
+                                    <Table.Td className="text-sm text-gray-800 dark:text-white/90">{item.created_at ? formatTimestamp(item.created_at) : "-"}</Table.Td>
                                     <Table.Td className="text-lg text-gray-800 dark:text-white/90">{getAccuracy(item.confusion_matrix).toFixed(4)}</Table.Td>
                                     <Table.Td className="text-lg text-gray-800 dark:text-white/90">{getLoss(item.confusion_matrix).toFixed(4)}</Table.Td>
                                     

@@ -12,7 +12,7 @@ const Chart = dynamic(() => import("react-apexcharts"), { ssr: false });
 
 export default function StatisticsChart({ scenarioId }: { scenarioId?: string } = {}) {
   const datePickerRef = useRef<HTMLInputElement>(null);
-  const [modelEvaluationData, setModelEvaluationData] = useState<ModelEvaluation>({ accuracy : [], error_rate : [], precision : [], recall : [] , f1_score :[] , confusion_matrix: []})
+  const [modelEvaluationData, setModelEvaluationData] = useState<ModelEvaluation>({ accuracy : [], error_rate : [], precision : [], recall : [] , f1_score :[] , confusion_matrix: [], loss: 0})
   const [selected, setSelected] = useState<number[]>([1]);
 
   const calculateAverageValue = (arrayData : number[]) => arrayData.reduce( (a, b) =>   a + b ,0) / arrayData.length ;
@@ -24,7 +24,7 @@ export default function StatisticsChart({ scenarioId }: { scenarioId?: string } 
       let averagePrecisionList : number[] = []
       let averageRecallList : number[] = []
       let averageF1ScoreList : number[] = []
-      const modelEvaluationData : ModelEvaluation = { accuracy : [], error_rate : [], precision : [], recall : [] , f1_score :[] , confusion_matrix: []}
+      const modelEvaluationData : ModelEvaluation = { accuracy : [], error_rate : [], precision : [], recall : [] , f1_score :[] , confusion_matrix: [], loss: 0}
       data?.forEach((modelEvaluation)=>{
 
           const averageAccurac = calculateAverageValue(modelEvaluation.accuracy);

@@ -2,7 +2,7 @@
 import { TrainingModel } from "@/models/domain/TrainingModel";
 import TrainingSessionService from "@/service/TrainingSessionService";
 import { useEffect, useState } from "react"
-import { Button, Table, Text, TextInput, Title, useMantineColorScheme } from "@mantine/core";
+import { Badge, Button, Table, Text, TextInput, Title, useMantineColorScheme } from "@mantine/core";
 import LineChartOne from "@/components/charts/line/LineChartOne";
 import { SeriesType } from "@/components/charts/interface/SeriesType";
 import BarChartOne from "@/components/charts/bar/BarChartOne";
@@ -159,14 +159,18 @@ export default function TrainingPage(){
                                     setSelectedIndex(index)
                                     setChartDataByIndex(index)
                                 }}
-                                className={selectedIndex === index ? 'bg-blue-900 dark:bg-blue-900' : ''}// Cara Mantine
+                                className={selectedIndex === index ? 'bg-blue-50 dark:bg-blue-950/40' : ''}
                                 style={{ cursor: 'pointer' }}
                             >
-                                <Table.Td className="text-gray-800 dark:text-white/90 text-lg ">{index + 1}</Table.Td>
-                                <Table.Td className="text-gray-800 dark:text-white/90 text-lg ">{item.final_loss}</Table.Td>
-                                <Table.Td className="text-gray-800 dark:text-white/90 text-lg ">{item.num_data}</Table.Td>
-                                <Table.Td className="text-gray-800 dark:text-white/90 text-lg ">{item.training_loss.length}</Table.Td>
-                                <Table.Td className="text-gray-800 dark:text-white/90 text-lg ">{item.status}</Table.Td>
+                                <Table.Td className="text-gray-800 dark:text-white/90 text-sm">{index + 1}</Table.Td>
+                                <Table.Td className="text-gray-800 dark:text-white/90 text-sm">{item.final_loss?.toFixed(4)}</Table.Td>
+                                <Table.Td className="text-gray-800 dark:text-white/90 text-sm">{item.num_data}</Table.Td>
+                                <Table.Td className="text-gray-800 dark:text-white/90 text-sm">{item.training_loss.length}</Table.Td>
+                                <Table.Td className="text-gray-800 dark:text-white/90 text-sm">
+                                    <Badge color={item.status === 'trained' ? 'green' : 'yellow'} variant="light">
+                                        {item.status}
+                                    </Badge>
+                                </Table.Td>
                                 <Table.Td className="text-gray-800 dark:text-white/90 text-lg ">{item.pure_training_time ?? item.training_time ?? "-"}ms</Table.Td>
                                 <Table.Td className="text-gray-800 dark:text-white/90 text-lg ">{avgCpu}</Table.Td>
                                 <Table.Td className="text-gray-800 dark:text-white/90 text-lg ">{avgJvmMb} / {avgNativeMb}</Table.Td>
