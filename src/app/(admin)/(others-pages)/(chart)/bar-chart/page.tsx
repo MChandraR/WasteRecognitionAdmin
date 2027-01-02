@@ -16,7 +16,7 @@ export default function page() {
       <PageBreadcrumb pageTitle="Bar Chart" />
       <div className="space-y-6">
         <ComponentCard title="Bar Chart 1">
-          <BarChartOne />
+          <BarChartOne data={[]} x_label={[]} />
         </ComponentCard>
       </div>
     </div>
