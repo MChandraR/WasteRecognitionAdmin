@@ -8,11 +8,14 @@ import UserService from "@/service/UserService";
 import { UserStatisticResponse } from "@/models/APIResponse/UserStatisticResponse";
 import NoData from "./no-data";
 import ModelAggregationService from "@/service/ModelAggregationService";
+import JobService, { JobStatus } from "@/service/JobService";
+import JobProgressBanner from "@/components/common/JobProgressBanner";
 
 export default function AveraginPage(){
     const [trainingData, setTrainingData] = useState<TrainingModel[]>([]);
     const [userStatistic, setUserStatistic] = useState<UserStatisticResponse>();
     const [enableAggregation, setEnableAggregation] = useState(false);
+    const [jobStatus, setJobStatus] = useState<JobStatus | null>(null);
     // State untuk menyimpan index data training yang sedang dipilih/aktif
     const [selectedSessionIndex, setSelectedSessionIndex] = useState<number>(0);
 
@@ -37,10 +40,36 @@ export default function AveraginPage(){
         })
     },[]);
 
+    useEffect(() => {
+        JobService.getJobStatus().then((st) => {
+            if (st) setJobStatus(st);
+        });
+    }, []);
+
+    useEffect(() => {
+        if (jobStatus?.status !== "running") return;
+        const timer = setInterval(async () => {
+            const st = await JobService.getJobStatus();
+            if (st) {
+                setJobStatus(st);
+                if (st.status !== "running") {
+                    TrainingSessionService.getAlPendinglTrainingData().then((response) => {
+                        if (response.data) setTrainingData(response.data);
+                    });
+                }
+            }
+        }, 1000);
+        return () => clearInterval(timer);
+    }, [jobStatus?.status]);
+
     function handleAveraging(){
         ModelAggregationService.aggregateTrainingModel().then((response)=>{
-            setEnableAggregation(true);
-            alert(response.message);
+            JobService.getJobStatus().then((st) => {
+                if (st) setJobStatus(st);
+            });
+            if (response.status >= 400) {
+                alert(response.message);
+            }
         })      
     }
 
@@ -91,7 +120,7 @@ export default function AveraginPage(){
                         </Text>
                     </Stack>
                     <Button 
-                        disabled={enableAggregation} 
+                        disabled={enableAggregation || jobStatus?.status === "running"} 
                         onClick={handleAveraging}
                         size="md"
                         radius="md"
@@ -103,6 +132,8 @@ export default function AveraginPage(){
                     
                 </Group>
             </Card>
+
+            <JobProgressBanner job={jobStatus} />
 
             {/* Dashboard Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 mt-5">
