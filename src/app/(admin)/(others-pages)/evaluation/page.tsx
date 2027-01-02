@@ -13,6 +13,8 @@ import { useEffect, useState } from "react";
 import TablePagination from "@/components/tables/Pagination";
 import ClassifierParamService from "@/service/ClassifierParamService";
 import { formatTimestamp } from "@/util/DateUtil";
+import JobService, { JobStatus } from "@/service/JobService";
+import JobProgressBanner from "@/components/common/JobProgressBanner";
 
 const ReactApexChart = dynamic(() => import("react-apexcharts"), {
   ssr: false,
@@ -38,6 +40,7 @@ export default function ModelEvaluationPage() {
     const [distributedLabel, setDistributedLabel] = useState<Array<number>>()
     const [searchKey, setSearchKey] = useState<string>("");
     const [enableModelEvaluation , setEnableModelEvaluation] = useState(true);
+    const [jobStatus, setJobStatus] = useState<JobStatus | null>(null);
     const [currentPaginationIndex, setCurrentPaginationIndex] = useState<number>(1);
     const [scenarios, setScenarios] = useState<Scenario[]>([]);
     const [selectedScenarioId, setSelectedScenarioId] = useState<string>("all");
@@ -76,12 +79,37 @@ export default function ModelEvaluationPage() {
        fetchEvaluationData(selectedScenarioId);
     }, [selectedScenarioId]);
 
+    useEffect(() => {
+       JobService.getJobStatus().then((st) => {
+           if (st) setJobStatus(st);
+       });
+    }, []);
+
+    useEffect(() => {
+       if (jobStatus?.status !== "running") return;
+       const timer = setInterval(async () => {
+           const st = await JobService.getJobStatus();
+           if (st) {
+               setJobStatus(st);
+               if (st.status !== "running") {
+                   setEnableModelEvaluation(true);
+                   fetchEvaluationData(selectedScenarioId);
+               }
+           }
+       }, 1000);
+       return () => clearInterval(timer);
+    }, [jobStatus?.status, selectedScenarioId]);
+
     function handleModelEvaluation(){
         setEnableModelEvaluation(false);
         ModelEvaluationService.evaluateModel().then((response)=>{
-            alert(response.message);
-            setEnableModelEvaluation(true);
-            fetchEvaluationData();
+            JobService.getJobStatus().then((st) => {
+                if (st) setJobStatus(st);
+            });
+            if (response.status >= 400) {
+                alert(response.message);
+                setEnableModelEvaluation(true);
+            }
         });
             
     }
@@ -161,7 +189,7 @@ export default function ModelEvaluationPage() {
         <div>
             <div className="flex flex-wrap items-end justify-between gap-4 mb-4">
                 <div>
-                    <Button disabled={!enableModelEvaluation} onClick={handleModelEvaluation}>Evaluate Model</Button>
+                    <Button disabled={!enableModelEvaluation || jobStatus?.status === "running"} onClick={handleModelEvaluation}>Evaluate Model</Button>
                     <Button className="ml-2" onClick={handleSaveClassifierParam}>Save Classifier Param</Button>
                 </div>
                 <Select
@@ -182,6 +210,8 @@ export default function ModelEvaluationPage() {
 
                 
             <PageBreadcrumb pageTitle="Model Evaluation" />
+
+            <JobProgressBanner job={jobStatus} />
 
             <StatisticsChart scenarioId={selectedScenarioId === "all" ? undefined : selectedScenarioId} />
 
